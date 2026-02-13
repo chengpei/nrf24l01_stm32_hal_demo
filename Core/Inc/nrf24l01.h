@@ -65,6 +65,6 @@ void NRF24_SetTxMode(uint8_t *addr);
 void NRF24_SetRxMode(uint8_t *addr);
 uint8_t NRF24_Send(uint8_t *data);
 uint8_t NRF24_Read(uint8_t *data);
-void NRF24_IRQ_Handler(void);
+void NRF24_IRQ_Handler(volatile uint8_t nrf_rx_buffer[NRF24_PAYLOAD_SIZE], volatile uint8_t* nrf_rx_flag);
 
 #endif

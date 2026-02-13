@@ -46,6 +46,8 @@
 
 /* USER CODE BEGIN PV */
 uint8_t addr[5] = {0x31, 0x32, 0x33, 0x34, 0x35};
+volatile uint8_t nrf_rx_buffer[NRF24_PAYLOAD_SIZE];
+volatile uint8_t nrf_rx_flag = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -99,8 +101,11 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    // HAL_UART_Transmit_IT(&huart1, addr, 5);
-    // HAL_Delay(1000);
+    if(nrf_rx_flag)
+    {
+      nrf_rx_flag = 0;
+      HAL_UART_Transmit(&huart1, (uint8_t*) nrf_rx_buffer, NRF24_PAYLOAD_SIZE, 100);
+    }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -152,7 +157,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
   if(GPIO_Pin == GPIO_PIN_4)
   {
-    NRF24_IRQ_Handler();
+    NRF24_IRQ_Handler(nrf_rx_buffer, &nrf_rx_flag);
   }
 }
 

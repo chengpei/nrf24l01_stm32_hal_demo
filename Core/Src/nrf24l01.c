@@ -207,29 +207,24 @@ uint8_t NRF24_Read(uint8_t *data)
 }
 
 /* ===================== IRQ 中断处理 ===================== */
-
-void NRF24_IRQ_Handler(void)
+void NRF24_IRQ_Handler(volatile uint8_t nrf_rx_buffer[NRF24_PAYLOAD_SIZE], volatile uint8_t* nrf_rx_flag)
 {
     uint8_t status = NRF24_ReadReg(NRF_REG_STATUS);
 
-    /* 只要还有数据就一直读 */
     while(status & (1<<NRF_STATUS_RX_DR))
     {
-        uint8_t rx_data[NRF24_PAYLOAD_SIZE];
-        NRF24_ReadBuf(NRF_CMD_R_RX_PAYLOAD, rx_data, NRF24_PAYLOAD_SIZE);
+        NRF24_ReadBuf(NRF_CMD_R_RX_PAYLOAD,
+                      (uint8_t*)nrf_rx_buffer,
+                      NRF24_PAYLOAD_SIZE);
 
-        /* 在这里处理数据 */
-        HAL_UART_Transmit_IT(&huart1, rx_data, NRF24_PAYLOAD_SIZE);
+        *nrf_rx_flag = 1;
 
-        /* 清 RX_DR */
         NRF24_WriteReg(NRF_REG_STATUS, (1<<NRF_STATUS_RX_DR));
 
         status = NRF24_ReadReg(NRF_REG_STATUS);
     }
 
-    /* 防止异常残留 */
-    NRF24_CSN_LOW();
-    NRF24_SPI_RW(NRF_CMD_FLUSH_RX);
-    NRF24_CSN_HIGH();
+    /* 清除其他中断源 */
+    NRF24_WriteReg(NRF_REG_STATUS, status & 0x70);
 }
 
